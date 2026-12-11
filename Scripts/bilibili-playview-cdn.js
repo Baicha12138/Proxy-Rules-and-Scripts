@@ -84,6 +84,10 @@ function decodeAscii(bytes, start, end) {
 function priority(bytes, f) {
     // Inspect authority, path prefix, and `os` query param without altering signed URL bytes.
     const url = decodeAscii(bytes, f.data, f.end);
+    return urlPriority(url);
+}
+
+function urlPriority(url) {
     const match = /^https?:\/\/(upos-[a-z0-9-]+\.(?:bilivideo\.com|akamaized\.net))(?::\d+)?\/upgcxcode\//i.exec(url);
     if (!match) return 0;
     const host = match[1].toLowerCase();
@@ -118,6 +122,51 @@ function relaySlot(url) {
     return "bili-relay-v1-" + (hash % 128);
 }
 
+// Match an identical media path across edge IPs and refreshed signatures,
+// scoped to the viewer and network reported in the signed playback URLs.
+function trackKey(url) {
+    const path = /^https?:\/\/[^/]+(?:\/v1\/resource)?(\/upgcxcode\/[^?#]+\.m4s)\?/i.exec(url);
+    if (!path) return "";
+    const param = name => (new RegExp("[?&]" + name + "=([^&#]*)").exec(url) || [])[1] || "";
+    const device = param("buvid"), account = param("mid"), ip = param("oi");
+    if (!ip || !(device || (account && account !== "0"))) return "";
+    return JSON.stringify([path[1], device, account, ip]);
+}
+
+function rememberTrack(urls) {
+    const eligible = urls.filter(url => typeof url === "string");
+    let target, score = 0;
+    for (const url of eligible) {
+        const rank = urlPriority(url);
+        if (rank > score) { target = url; score = rank; }
+    }
+    if (!target) return;
+    for (const source of new Set(eligible)) {
+        if (source === eligible[0] || /(?:\.mcdn\.bilivideo\.cn|\.mountaintoys\.cn)(?::\d+)?\//i.test(source)) {
+            rememberRelay(source, target);
+        }
+    }
+}
+
+function cacheFeed(body) {
+    const items = JSON.parse(body).data?.items;
+    if (!Array.isArray(items)) return;
+    for (const item of items) {
+        const part = /[?&]player_preload=([^&#]+)/.exec(item?.uri || "");
+        if (!part) continue;
+        try {
+            const dash = JSON.parse(decodeURIComponent(part[1])).dash;
+            for (const group of [dash?.video, dash?.audio]) {
+                if (!Array.isArray(group)) continue;
+                for (const track of group) {
+                    const backups = track.backup_url || track.backupUrl;
+                    rememberTrack([track.base_url || track.baseUrl, ...(Array.isArray(backups) ? backups : [])]);
+                }
+            }
+        } catch (_) { /* Other cards can still supply valid tracks. */ }
+    }
+}
+
 function rememberRelay(source, target) {
     if (typeof $prefs === "undefined") return;
     const key = relaySlot(source);
@@ -129,7 +178,7 @@ function rememberRelay(source, target) {
     try {
         const old = JSON.parse($prefs.valueForKey(key) || "[]");
         const entries = old.filter(e => e.until > now && e.source !== source).slice(-7);
-        entries.push({source, target, until});
+        entries.push({source, target, until, track: trackKey(source)});
         $prefs.setValueForKey(JSON.stringify(entries), key);
     } catch (_) {}
 }
@@ -145,8 +194,11 @@ function handleSegment(url) {
     let location = url + (url.includes("?") ? "&" : "?") + originalMarker;
     try {
         const entries = JSON.parse($prefs.valueForKey(relaySlot(url)) || "[]");
-        const hit = entries.find(e => e.source === url && e.until > Date.now());
+        const live = entries.filter(e => e.until > Date.now()).reverse();
+        const track = trackKey(url);
+        const hit = live.find(e => e.source === url) || (track && live.find(e => e.track === track));
         if (hit) location = hit.target;
+        else console.log("Bilibili CDN: no signed UPOS cached for this track and viewer");
     } catch (_) {}
     return {status: "HTTP/1.1 307 Temporary Redirect", headers: {Location: location, "Cache-Control": "no-store"}, body: ""};
 }
@@ -161,7 +213,10 @@ function promote(track, primaryNumber) {
     const relays = new Set(urls.filter(f =>
         /^https?:\/\/(?:[\w-]+\.)*(?:mcdn\.bilivideo\.cn|mountaintoys\.cn)(?::\d+)?\//i.test(decodeAscii(track, f.data, f.end))
     ));
-    if (!relays.size) return track;
+    if (!relays.size) {
+        rememberTrack(urls.map(f => decodeAscii(track, f.data, f.end)));
+        return track;
+    }
     const best = urls.reduce((a, b) => priority(track, b) > priority(track, a) ? b : a);
     if (!priority(track, best)) return track;
     const target = decodeAscii(track, best.data, best.end);
@@ -292,6 +347,10 @@ function rewrite(buffer, reqUrl, reqHeaders, resHeaders) {
 
 if (typeof $request !== "undefined" && /^https?:\/\/(?:[\w-]+\.)+(?:mcdn\.bilivideo\.cn|mountaintoys\.cn)(?::\d+)?\//i.test($request.url)) {
     $done(handleSegment($request.url));
+} else if (typeof $response !== "undefined" && typeof $request !== "undefined" &&
+           /^https?:\/\/app\.bilibili\.com\/x\/v2\/feed\/index(?:\?|$)/i.test($request.url)) {
+    try { cacheFeed($response.body); } catch (_) {}
+    $done({});
 } else if (typeof $response !== "undefined") {
     try {
         const reqUrl = typeof $request !== "undefined" ? $request.url : "";
