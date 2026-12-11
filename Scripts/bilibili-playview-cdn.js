@@ -108,6 +108,49 @@ function lengthBytes(n) {
     return bytes;
 }
 
+// Relay requests can outlive the play-info response (preload, parallel ranges).
+// Keep exact source/target pairs in bounded, device-local slots.
+function relaySlot(url) {
+    const match = /\/([^/?#]+\.m4s)(?:\?|$)/i.exec(url);
+    if (!match) return null;
+    let hash = 0;
+    for (let i = 0; i < match[1].length; i++) hash = (hash * 31 + match[1].charCodeAt(i)) >>> 0;
+    return "bili-relay-v1-" + (hash % 128);
+}
+
+function rememberRelay(source, target) {
+    if (typeof $prefs === "undefined") return;
+    const key = relaySlot(source);
+    if (!key) return;
+    const now = Date.now();
+    const deadline = /[?&]deadline=(\d+)(?:&|$)/.exec(target);
+    const until = Math.min(now + 10 * 60 * 1000, deadline ? Number(deadline[1]) * 1000 : Infinity);
+    if (until <= now) return;
+    try {
+        const old = JSON.parse($prefs.valueForKey(key) || "[]");
+        const entries = old.filter(e => e.until > now && e.source !== source).slice(-7);
+        entries.push({source, target, until});
+        $prefs.setValueForKey(JSON.stringify(entries), key);
+    } catch (_) {}
+}
+
+const originalMarker = "__qx_bili_original=1";
+function handleSegment(url) {
+    // A cache miss is replayed once on the same origin. Remove the local
+    // marker before sending the original signed path and query upstream.
+    if (url.endsWith("&" + originalMarker) || url.endsWith("?" + originalMarker)) {
+        const path = url.replace(/^https?:\/\/[^/]+/i, "");
+        return {path: path.slice(0, -originalMarker.length - 1)};
+    }
+    let location = url + (url.includes("?") ? "&" : "?") + originalMarker;
+    try {
+        const entries = JSON.parse($prefs.valueForKey(relaySlot(url)) || "[]");
+        const hit = entries.find(e => e.source === url && e.until > Date.now());
+        if (hit) location = hit.target;
+    } catch (_) {}
+    return {status: "HTTP/1.1 307 Temporary Redirect", headers: {Location: location, "Cache-Control": "no-store"}, body: ""};
+}
+
 function promote(track, primaryNumber) {
     const parts = fields(track);
     const primaries = parts.filter(f => f.tag === primaryNumber * 8 + 2);
@@ -121,6 +164,8 @@ function promote(track, primaryNumber) {
     if (!relays.size) return track;
     const best = urls.reduce((a, b) => priority(track, b) > priority(track, a) ? b : a);
     if (!priority(track, best)) return track;
+    const target = decodeAscii(track, best.data, best.end);
+    for (const field of relays) rememberRelay(decodeAscii(track, field.data, field.end), target);
     const promoted = relays.has(primary) ? best : primary;
     const output = [];
     for (const field of parts) {
@@ -245,7 +290,9 @@ function rewrite(buffer, reqUrl, reqHeaders, resHeaders) {
     return result;
 }
 
-if (typeof $response !== "undefined") {
+if (typeof $request !== "undefined" && /^https?:\/\/(?:[\w-]+\.)+(?:mcdn\.bilivideo\.cn|mountaintoys\.cn)(?::\d+)?\//i.test($request.url)) {
+    $done(handleSegment($request.url));
+} else if (typeof $response !== "undefined") {
     try {
         const reqUrl = typeof $request !== "undefined" ? $request.url : "";
         const reqHeaders = typeof $request !== "undefined" ? $request.headers : undefined;
