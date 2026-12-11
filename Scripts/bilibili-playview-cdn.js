@@ -73,11 +73,6 @@ function fields(bytes) {
     return result;
 }
 
-function children(bytes, number) {
-    return fields(bytes).filter(f => f.tag === number * 8 + 2)
-        .map(f => bytes.subarray(f.data, f.end));
-}
-
 function decodeAscii(bytes, start, end) {
     let out = "";
     for (let i = start; i < end; i += 1024) {
@@ -99,115 +94,66 @@ function priority(bytes, f) {
     return 1;
 }
 
+function join(parts) {
+    const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    let at = 0;
+    for (const part of parts) { out.set(part, at); at += part.length; }
+    return out;
+}
+
+function lengthBytes(n) {
+    const bytes = [];
+    while (n >= 128) { bytes.push((n % 128) + 128); n = Math.floor(n / 128); }
+    bytes.push(n);
+    return bytes;
+}
+
 function promote(track, primaryNumber) {
-    const primaryTag = primaryNumber * 8 + 2;
-    const backupTag = (primaryNumber + 1) * 8 + 2;
     const parts = fields(track);
-    const urlIndices = [];
-    let primarySlot = -1;
-    for (let i = 0; i < parts.length; i++) {
-        const tag = parts[i].tag;
-        if (tag === primaryTag) {
-            if (primarySlot !== -1) return false;
-            primarySlot = urlIndices.length;
-            urlIndices.push(i);
-        } else if (tag === backupTag) {
-            urlIndices.push(i);
+    const primaries = parts.filter(f => f.tag === primaryNumber * 8 + 2);
+    if (primaries.length !== 1) return track;
+    const primary = primaries[0];
+    const backups = parts.filter(f => f.tag === primary.tag + 8);
+    const urls = [primary, ...backups];
+    const relays = new Set(urls.filter(f =>
+        /^https?:\/\/(?:[\w-]+\.)*(?:mcdn\.bilivideo\.cn|mountaintoys\.cn)(?::\d+)?\//i.test(decodeAscii(track, f.data, f.end))
+    ));
+    if (!relays.size) return track;
+    const best = urls.reduce((a, b) => priority(track, b) > priority(track, a) ? b : a);
+    if (!priority(track, best)) return track;
+    const promoted = relays.has(primary) ? best : primary;
+    const output = [];
+    for (const field of parts) {
+        if (field === primary && promoted !== primary) {
+            output.push(track.subarray(field.start, field.keyEnd), track.subarray(promoted.keyEnd, promoted.end));
+        } else if (field === primary || (!relays.has(field) && field !== promoted)) {
+            output.push(track.subarray(field.start, field.end));
         }
     }
-    if (primarySlot === -1 || urlIndices.length < 2) return false;
-    const primary = parts[urlIndices[primarySlot]];
-    const url = decodeAscii(track, primary.data, primary.end);
-    // Promote a signed backup only when the current host is a targeted relay.
-    if (!/^https?:\/\/(?:[\w-]+\.)*(?:mcdn\.bilivideo\.cn|mountaintoys\.cn)(?::\d+)?\//i.test(url)) return false;
-
-
-    const slots = [urlIndices[primarySlot], ...urlIndices.filter((_, idx) => idx !== primarySlot)];
-    const ranked = slots.map((partIdx, order) => ({
-        partIdx,
-        order,
-        rank: priority(track, parts[partIdx]),
-    }));
-    ranked.sort((a, b) => (b.rank - a.rank) || (a.order - b.order));
-
-    let moved = false;
-    for (let i = 0; i < slots.length; i++) {
-        if (ranked[i].partIdx !== slots[i]) {
-            moved = true;
-            break;
-        }
-    }
-    if (!moved) return false;
-
-    const valueMap = new Map();
-    for (let i = 0; i < slots.length; i++) {
-        valueMap.set(slots[i], parts[ranked[i].partIdx]);
-    }
-
-    const original = track.slice();
-    let pos = 0;
-    for (let i = 0; i < parts.length; i++) {
-        const field = parts[i];
-        const value = valueMap.get(i) || field;
-        track.set(original.subarray(field.start, field.keyEnd), pos);
-        pos += field.keyEnd - field.start;
-        track.set(original.subarray(value.keyEnd, value.end), pos);
-        pos += value.end - value.keyEnd;
-    }
-    return true;
+    return join(output);
 }
 
-function rewriteStream(stream) {
-    let changed = false;
-    // DashVideo: base_url = 1, backup_url = 2
-    for (const video of children(stream, 2)) {
-        if (promote(video, 1)) changed = true;
-    }
-    // SegmentVideo: segment = 1 -> ResponseUrl: url = 4, backup_url = 5
-    for (const segVideo of children(stream, 3)) {
-        for (const seg of children(segVideo, 1)) {
-            if (promote(seg, 4)) changed = true;
-        }
-    }
-    // MultiDashVideo: dash_videos = 1 -> DashVideo: base_url = 1, backup_url = 2
-    for (const multi of children(stream, 4)) {
-        for (const video of children(multi, 1)) {
-            if (promote(video, 1)) changed = true;
-        }
-    }
-    return changed;
-}
+// Follow only known playback protobuf fields. Numeric leaves identify a track's primary URL.
+const streamFields = {2: 1, 3: {1: 4}, 4: {1: 1}};
+const vodFields = {5: streamFields, 6: 2, 7: {2: 2}, 9: {2: 2}, 14: {2: {1: streamFields}}};
 
-function rewriteVod(vod) {
+function rewriteFields(message, schema) {
+    const output = [];
     let changed = false;
-    for (const stream of children(vod, 5)) {
-        if (rewriteStream(stream)) changed = true;
-    }
-    // DashItem: base_url = 2, backup_url = 3
-    for (const audio of children(vod, 6)) {
-        if (promote(audio, 2)) changed = true;
-    }
-    // DolbyItem: audio = 2 -> DashItem
-    for (const dolby of children(vod, 7)) {
-        for (const audio of children(dolby, 2)) {
-            if (promote(audio, 2)) changed = true;
-        }
-    }
-    // LossLessItem: audio = 2 -> DashItem
-    for (const lossless of children(vod, 9)) {
-        for (const audio of children(lossless, 2)) {
-            if (promote(audio, 2)) changed = true;
-        }
-    }
-    // map<string, StreamSolution> solution = 14: value = 2 -> stream_list = 1
-    for (const entry of children(vod, 14)) {
-        for (const sol of children(entry, 2)) {
-            for (const stream of children(sol, 1)) {
-                if (rewriteStream(stream)) changed = true;
+    for (const f of fields(message)) {
+        const child = schema[Math.floor(f.tag / 8)];
+        if (child && f.tag % 8 === 2) {
+            const value = message.subarray(f.data, f.end);
+            const next = typeof child === "number" ? promote(value, child) : rewriteFields(value, child);
+            if (next !== value) {
+                output.push(message.subarray(f.start, f.keyEnd), lengthBytes(next.length), next);
+                changed = true;
+                continue;
             }
         }
+        output.push(message.subarray(f.start, f.end));
     }
-    return changed;
+    return changed ? join(output) : message;
 }
 
 function findHeaderKey(headers, lowerName) {
@@ -278,25 +224,12 @@ function rewrite(buffer, reqUrl, reqHeaders, resHeaders) {
 
     const payload = frame.subarray(5, 5 + msgLen);
     const tail = frame.subarray(5 + msgLen);
-    const message = compressed ? ungzipBytes(payload) : payload.slice();
+    const input = compressed ? ungzipBytes(payload) : payload;
+    const schema = {1: vodFields};
+    if (reqUrl && /PlayViewUnite(?:$|\?)/.test(reqUrl)) schema[10] = {1: {2: vodFields}};
+    const message = rewriteFields(input, schema);
 
-    let changed = false;
-    for (const vod of children(message, 1)) {
-        if (rewriteVod(vod)) changed = true;
-    }
-    if (reqUrl && /PlayViewUnite(?:$|\?)/.test(reqUrl)) {
-        try {
-            for (const frag of children(message, 10)) {
-                for (const item of children(frag, 1)) {
-                    for (const vod of children(item, 2)) {
-                        if (rewriteVod(vod)) changed = true;
-                    }
-                }
-            }
-        } catch (_) {}
-    }
-
-    if (!changed) {
+    if (message === input) {
         const fixedHeaders = fixGrpcHeaders(reqHeaders, resHeaders, false);
         return fixedHeaders ? {headers: fixedHeaders} : {};
     }
@@ -307,7 +240,7 @@ function rewrite(buffer, reqUrl, reqHeaders, resHeaders) {
     if (tail.length) output.set(tail, 5 + message.length);
 
     const result = {bodyBytes: output.buffer};
-    const fixedHeaders = fixGrpcHeaders(reqHeaders, resHeaders, compressed);
+    const fixedHeaders = fixGrpcHeaders(reqHeaders, resHeaders, true);
     if (fixedHeaders) result.headers = fixedHeaders;
     return result;
 }
