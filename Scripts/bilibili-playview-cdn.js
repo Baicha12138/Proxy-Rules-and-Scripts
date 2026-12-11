@@ -116,6 +116,11 @@ function promote(track, primaryNumber) {
         }
     }
     if (primarySlot === -1 || urlIndices.length < 2) return false;
+    const primary = parts[urlIndices[primarySlot]];
+    const url = decodeAscii(track, primary.data, primary.end);
+    // Promote a signed backup only when the current host is a targeted relay.
+    if (!/^https?:\/\/(?:[\w-]+\.)*(?:mcdn\.bilivideo\.cn|mountaintoys\.cn)(?::\d+)?\//i.test(url)) return false;
+
 
     const slots = [urlIndices[primarySlot], ...urlIndices.filter((_, idx) => idx !== primarySlot)];
     const ranked = slots.map((partIdx, order) => ({
