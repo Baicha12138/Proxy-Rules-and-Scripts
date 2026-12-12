@@ -127,12 +127,16 @@ function trackKey(url) {
     return JSON.stringify([path[1], device, account, ip]);
 }
 
+function hashKey(key) {
+    let hash = 0;
+    for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+    return hash;
+}
+
 // Four entries per slot. Check the full key on collisions and expire individual signatures.
 function cache(key, urls, failedHost) {
     if (!key || typeof $prefs === "undefined") return [];
-    let hash = 0;
-    for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
-    const slot = "bili-track-v2-" + (hash % 128);
+    const slot = "bili-track-v2-" + (hashKey(key) % 128);
     try {
         const now = Date.now();
         const entries = JSON.parse($prefs.valueForKey(slot) || "[]").filter(e => e.until > now);
@@ -154,36 +158,49 @@ function cache(key, urls, failedHost) {
     } catch (_) { return []; }
 }
 
-function logTrack(url, message) {
-    const id = (/-([0-9]+)\.m4s(?:\?|$)/i.exec(url) || [])[1] || "?";
-    const kind = /^302\d\d$/.test(id) ? "音频" : /^30[01]\d\d$/.test(id) ? "视频" : "分片";
-    console.log("Bilibili CDN: " + kind + " " + id + " " + message);
+// A redirect is only an attempt. Wait for the selected video URL to respond.
+function videoResult(url, event) {
+    const file = /\/(\d+)-\d+-(\d+)\.m4s(?:\?|$)/i.exec(url);
+    if (!file || /^302\d\d$/.test(file[2]) || typeof $prefs === "undefined") return;
+    try {
+        const cid = file[1];
+        const seenKey = "bili-reported-v1";
+        const seen = JSON.parse($prefs.valueForKey(seenKey) || "[]");
+        if (seen.includes(cid)) return;
+        if (event !== "fallback") {
+            const hash = hashKey(url);
+            const slot = "bili-pending-v1-" + (hash % 128);
+            const pending = JSON.parse($prefs.valueForKey(slot) || "[]");
+            if (event === "pending") {
+                if (!pending.includes(hash)) $prefs.setValueForKey(JSON.stringify(pending.slice(-3).concat(hash)), slot);
+                return;
+            }
+            if (!pending.includes(hash)) return;
+        }
+        if ($prefs.setValueForKey(JSON.stringify(seen.slice(-127).concat(cid)), seenKey) === false) return;
+        console.log("Bilibili CDN: " + (event === "success" ? "替换成功" : "替换失败"));
+    } catch (_) { /* Logging must not affect playback. */ }
 }
 
 // Return indexes so protobuf URLs are copied byte for byte, including the query.
-function select(urls, quiet) {
+function select(urls) {
     const key = trackKey(urls[0]);
     if (!key) return null;
     const ranked = urls.map((url, i) => ({i, score: trackKey(url) === key ? urlPriority(url) : 0}))
         .filter(row => row.score).sort((a, b) => b.score - a.score);
-    if (!ranked.length) {
-        if (!quiet && indirect(urls[0])) logTrack(urls[0], "无有效同轨 UPOS，保留原源");
-        return null;
-    }
+    if (!ranked.length) return null;
     const ordered = ranked.map(row => row.i);
     cache(key, ordered.map(i => urls[i]));
     // Leave unrelated backup formats available behind the signed candidates.
     for (let i = 0; i < urls.length; i++) {
         if (!ordered.includes(i) && !indirect(urls[i])) ordered.push(i);
     }
-    if (!quiet) logTrack(urls[0], host(urls[0]) + " -> " + host(urls[ordered[0]]) +
-        "，移除 " + (urls.length - ordered.length) + " 个中转地址");
+    if (ordered[0] !== 0) videoResult(urls[ordered[0]], "pending");
     return ordered.length === urls.length && ordered.every((n, i) => n === i) ? null : ordered;
 }
 
 function rewriteFeed(body) {
     // Change only the encoded preload JSON. The outer feed may contain 64-bit IDs.
-    let changed = 0;
     const result = body.replace(/((?:[?&]|\\u0026)player_preload=)([^&#"\\]+)/g, (original, prefix, encoded) => {
         try {
             const preload = JSON.parse(decodeURIComponent(encoded));
@@ -194,7 +211,7 @@ function rewriteFeed(body) {
                     const base = track.base_url ? "base_url" : "baseUrl";
                     const backup = Array.isArray(track.backup_url) ? "backup_url" : "backupUrl";
                     const urls = [track[base], ...(Array.isArray(track[backup]) ? track[backup] : [])];
-                    const order = select(urls, true);
+                    const order = select(urls);
                     if (!order) continue;
                     track[base] = urls[order[0]];
                     track[backup] = order.slice(1).map(i => urls[i]);
@@ -202,11 +219,9 @@ function rewriteFeed(body) {
                 }
             }
             if (!count) return original;
-            changed += count;
             return prefix + encodeURIComponent(JSON.stringify(preload));
         } catch (_) { return original; }
     });
-    if (changed) console.log("Bilibili CDN: 更新预加载轨道 " + changed);
     return result === body ? {} : {body: result};
 }
 
@@ -221,18 +236,20 @@ function handleSegment(url) {
         return {path: path.slice(0, -originalMarker.length - 1)};
     }
     const target = cache(trackKey(url))[0];
-    logTrack(url, target ? "307 " + host(url) + " -> " + host(target) : "无可用同轨缓存，回原源");
+    videoResult(target || url, target ? "pending" : "fallback");
     return {status: "HTTP/1.1 307 Temporary Redirect", headers: {Location: target || marked(url), "Cache-Control": "no-store"}, body: ""};
 }
 
 function redirect(url, response) {
-    if (![301, 302, 303, 307, 308].includes(Number(response.statusCode))) return {};
+    const status = Number(response.statusCode);
+    if (status === 200 || status === 206) videoResult(url, "success");
+    else if (status >= 400) videoResult(url, "error");
+    if (![301, 302, 303, 307, 308].includes(status)) return {};
     const name = findHeaderKey(response.headers, "location");
     const location = response.headers[name];
     if (!location || !indirect(location)) return {};
     const target = cache(trackKey(url), null, host(url))[0];
-    logTrack(url, host(url) + " -> " + host(location) +
-        (target ? "，改用 " + host(target) : "，无其他签名源，保留跳转"));
+    videoResult(target || url, target ? "pending" : "fallback");
     // Bypass our own segment redirect on the last hop, even if prefs are unavailable.
     if (!target && !(relay.test(location) && /\.m4s(?:\?|$)/i.test(location))) return {};
     return {headers: {...response.headers, [name]: target || marked(location)}};
@@ -245,7 +262,7 @@ function promote(track, primaryNumber) {
     const primary = primaries[0];
     const backups = parts.filter(f => f.tag === primary.tag + 8);
     const urls = [primary, ...backups];
-    const order = select(urls.map(f => decodeAscii(track, f.data, f.end)), false);
+    const order = select(urls.map(f => decodeAscii(track, f.data, f.end)));
     if (!order) return track;
     const output = [];
     for (const f of parts) {
@@ -388,7 +405,7 @@ function run(request, response) {
 if (typeof $request !== "undefined") {
     let result = {};
     try { result = run($request, typeof $response === "undefined" ? null : $response); }
-    catch (_) { console.log("Bilibili CDN: 解析失败，保留原响应"); }
+    catch (_) { /* Keep the original response. */ }
     $done(result);
 }
 if (typeof module !== "undefined" && module.exports) {
