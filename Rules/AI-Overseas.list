@@ -259,4 +259,11 @@ host-suffix, udio.com, proxy
 host-suffix, synthesia.io, proxy
 
 # BEGIN GENERATED UPSTREAM RULES
+# Managed by Scripts/sync_ai_rules.py. Curated rules above are preserved.
+host-suffix, descript.com, proxy
+host-suffix, grokbot.com, proxy
+host-suffix, grokusercontent.com, proxy
+host-suffix, inflection.ai, proxy
+host, openaicomproductionae4b.blob.core.windows.net, proxy
+host, production-openaicom-storage.azureedge.net, proxy
 # END GENERATED UPSTREAM RULES
