@@ -2,7 +2,7 @@
 
 [规则文件](AI-Overseas.list) · [Raw 订阅](https://raw.githubusercontent.com/Baicha12138/Proxy-Rules-and-Scripts/main/Rules/AI-Overseas.list) · [第三方许可](AI-Overseas.NOTICES.txt)
 
-截至 2026-12-14，共 **222 条启用规则**。覆盖 Claude、ChatGPT / OpenAI API、Gemini / NotebookLM、Microsoft / GitHub Copilot、Grok、Perplexity、Cursor、Windsurf、Mistral、Hugging Face、Midjourney、ElevenLabs 等，按平台和用途分组。
+截至 2026-12-14，共 **224 条启用规则**。覆盖 Claude、ChatGPT / OpenAI API、Gemini / NotebookLM、Microsoft / GitHub Copilot、Grok、Perplexity、Cursor、Windsurf、Mistral、Hugging Face、Midjourney、ElevenLabs 等，按平台和用途分组。
 
 ## 导入
 
@@ -22,7 +22,7 @@ https://raw.githubusercontent.com/Baicha12138/Proxy-Rules-and-Scripts/main/Rules
 
 ## Claude / Anthropic
 
-**27 条启用规则：24 条域名规则 + 3 条官方入站 IP 规则。** 以 [v2fly 的 Anthropic 专表](https://github.com/v2fly/domain-list-community/blob/de0da556efcedcde5a4f8e8499207418de689981/data/anthropic)为底表，纳入全部 19 条非遥测规则。两条标为遥测的规则也保留为注释，默认不启用。
+**29 条启用规则：24 条域名匹配 + 2 条域名关键词 + 3 条官方入站 IP 规则。** 以 [v2fly 的 Anthropic 专表](https://github.com/v2fly/domain-list-community/blob/de0da556efcedcde5a4f8e8499207418de689981/data/anthropic)为底表，纳入全部 19 条非遥测规则。上游两条精确遥测主机作为注释保留，现由关键词覆盖。
 
 - **核心与官网**：覆盖 `anthropic.com`、`claude.ai`、`claude.com`、`claude.app`、`claudeusercontent.com`、`claudemcpcontent.com` 及其子域，涵盖网页、Desktop、Claude Code、API、Console、升级下载、附件、预览和 Anthropic 托管的 MCP 内容。官网 CDN 仅匹配专用主机 `servd-anthropic-website.b-cdn.net`。
 - **社区补充**：`ant.dev`、`anthropic.team`、`antspace.dev`、`chatbotclaude.com`、`claude.new`、`claude.site`、`claudemcpclient.com`、`claudepages.dev`、`claudestudio.com` 来自 [v2fly 收录记录](https://github.com/v2fly/domain-list-community/pull/4116)，不是官方必需域名清单。
@@ -33,13 +33,13 @@ https://raw.githubusercontent.com/Baicha12138/Proxy-Rules-and-Scripts/main/Rules
 
 [VPSDance 原版 Quantumult X 规则](https://github.com/VPSDance/ai-proxy-rules/blob/c7c47990a86e4ef127686017b7221d04a47b9a1b/rules/quantumult-x/anthropic.list)在这个版本有 47 条。主合集增加了 3 个 Claude 专用的 Auth0、Cloudflare CDN 和 Ghost 主机，全部精确匹配。
 
-[可选依赖规则（20 条）](Claude-Dependencies.list)单独处理 MCP 文档、登录验证、旧安装器/插件依赖、客服、功能开关及遥测。也收录了 VPSDance 补充的 6 个 DNS 观察主机，仅精确匹配，不把它们当成 Claude 必需地址。部分域名会同时影响其他网站，**没有加进默认订阅**。需要时在 `[filter_remote]` 添加这一行；如果主合集使用 `force-policy=AI`，这里也加上同一个策略：
+[可选依赖规则（20 条）](Claude-Dependencies.list)单独处理 MCP 文档、登录验证、旧安装器/插件依赖、客服、功能开关及遥测。也收录了 VPSDance 补充的 6 个 DNS 观察主机，仅精确匹配，不把它们当成 Claude 必需地址。该补充文件仍需单独导入。它里面的 Sentry 和 Datadog 主机现在也已被主合集的关键词覆盖。需要时在 `[filter_remote]` 添加这一行；如果主合集使用 `force-policy=AI`，这里也加上同一个策略：
 
 ```ini
 https://raw.githubusercontent.com/Baicha12138/Proxy-Rules-and-Scripts/main/Rules/Claude-Dependencies.list, tag=Claude Dependencies, enabled=true
 ```
 
-上游的泛关键词（`datadog`、`sentry`、`sift`）、整个 ASN、范围更宽的 IP 段没有采用。保留 Anthropic 官方公布的客户端入站段；`anthropic.com.cn` 和 `modelcontextprotocol.com` 未确认是当前 Claude 服务所需入口，也不导入。
+主合集启用了 `sentry` 和 `datadog` 两条 `host-keyword`：任何域名包含它们都会命中，不限于 Claude。`sift`、整个 ASN 和范围更宽的 IP 段未采用。保留 Anthropic 官方公布的客户端入站段；`anthropic.com.cn` 和 `modelcontextprotocol.com` 未确认是当前 Claude 服务所需入口，也不导入。
 
 ## 收录边界
 

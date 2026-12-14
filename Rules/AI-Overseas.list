@@ -38,7 +38,10 @@ host-wildcard, aws-external-anthropic.*.api.aws, proxy
 ip-cidr, 160.79.104.0/23, proxy
 ip-cidr, 153.61.224.0/22, proxy
 ip6-cidr, 2607:6bc0::/48, proxy
-# Optional upstream Claude Code telemetry. Not enabled by default.
+# Telemetry keywords requested for the main list (also match non-Claude traffic).
+host-keyword, sentry, proxy
+host-keyword, datadog, proxy
+# Known Claude Code telemetry hosts now covered by the keywords above.
 # host, http-intake.logs.us5.datadoghq.com, proxy
 # host, o1158394.ingest.us.sentry.io, proxy
 
