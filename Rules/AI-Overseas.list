@@ -1,0 +1,231 @@
+# Overseas AI - Quantumult X
+# Last reviewed: 2026-12-14. Scope and sources: AI-Overseas.md.
+# MIT upstream notices: AI-Overseas.NOTICES.txt.
+# Default policy: proxy. Override through [filter_remote] force-policy if desired.
+# Domain rules only; this file does not set the policy for unmatched traffic.
+
+# Anthropic / Claude
+host-suffix, anthropic.com, proxy
+host-suffix, claude.ai, proxy
+host-suffix, claude.com, proxy
+host-suffix, claude.app, proxy
+host-suffix, claudeusercontent.com, proxy
+host-suffix, claudemcpcontent.com, proxy
+host-suffix, claude.dev, proxy
+host-suffix, clau.de, proxy
+host, claudeacademy.com, proxy
+host, servd-anthropic-website.b-cdn.net, proxy
+host, claude.googleapis.com, proxy
+
+# OpenAI / ChatGPT / Codex
+host-suffix, chatgpt.com, proxy
+host-suffix, openai.com, proxy
+host-suffix, oaistatic.com, proxy
+host-suffix, oaiusercontent.com, proxy
+host-suffix, oaistatsig.com, proxy
+host, chat.com, proxy
+host, cdn.openaimerge.com, proxy
+host, chatgpt.livekit.cloud, proxy
+host, openaiapi-site.azureedge.net, proxy
+host, openaiassets.blob.core.windows.net, proxy
+host, openaicom.imgix.net, proxy
+host, openai.com.cdn.cloudflare.net, proxy
+host, openai-api.arkoselabs.com, proxy
+
+# Google / Gemini / AI Studio / NotebookLM / Code Assist
+host-suffix, deepmind.com, proxy
+host-suffix, deepmind.google, proxy
+host-suffix, gemini.google, proxy
+host-suffix, gemini.google.com, proxy
+host-suffix, ai.studio, proxy
+host, ai.google.dev, proxy
+host, aistudio.google.com, proxy
+host, gemini.gstatic.com, proxy
+host, generativelanguage.googleapis.com, proxy
+host, alkalicore-pa.clients.google.com, proxy
+host, alkalicore-pa.clients6.google.com, proxy
+host, alkalimakersuite-pa.clients.google.com, proxy
+host, alkalimakersuite-pa.clients6.google.com, proxy
+host, webchannel-alkalimakersuite-pa.clients.google.com, proxy
+host, webchannel-alkalimakersuite-pa.clients6.google.com, proxy
+host, geminiweb-pa.clients.google.com, proxy
+host, geminiweb-pa.clients6.google.com, proxy
+host, appsgenaiserver-pa.clients.google.com, proxy
+host, appsgenaiserver-pa.clients6.google.com, proxy
+host, appsgenaiserver-pa.googleapis.com, proxy
+host, geller-pa.googleapis.com, proxy
+host, proactivebackend-pa.googleapis.com, proxy
+host, robinfrontend-pa.googleapis.com, proxy
+host-suffix, notebooklm.google, proxy
+host-suffix, notebooklm.google.com, proxy
+host, notebooklm-pa.googleapis.com, proxy
+host, notebooklm.googleapis.com, proxy
+host, notebook.google.com, proxy
+host, labstailwind.pa.googleapis.com, proxy
+host, cloudaicompanion.googleapis.com, proxy
+host, cloudcode-pa.googleapis.com, proxy
+host, daily-cloudcode-pa.googleapis.com, proxy
+host, aicode.clients.google.com, proxy
+host, aicode.clients6.google.com, proxy
+host, aicode.googleapis.com, proxy
+host, aida.googleapis.com, proxy
+host-suffix, antigravity.google, proxy
+host, antigravity.google.com, proxy
+host, antigravity-pa.googleapis.com, proxy
+host, antigravity.googleapis.com, proxy
+host, antigravity.static.usercontent.goog, proxy
+host, antigravity-unleash.goog, proxy
+host-suffix, jules.google, proxy
+host, jules.google.com, proxy
+host-suffix, labs.google, proxy
+host, labs.google.com, proxy
+host-suffix, flow.google, proxy
+host, flow.google.com, proxy
+host, aisandbox-pa.googleapis.com, proxy
+host-suffix, opal.google, proxy
+host, opal.google.com, proxy
+host, stitch.withgoogle.com, proxy
+host-suffix, gemma.ai, proxy
+
+# Microsoft Copilot / GitHub Copilot
+host, copilot.microsoft.com, proxy
+host, copilot.cloud.microsoft, proxy
+host-suffix, githubcopilot.com, proxy
+host, copilot-proxy.githubusercontent.com, proxy
+host, origin-tracker.githubusercontent.com, proxy
+host, copilot-reports.github.com, proxy
+host, production-copilot-host.webpubsub.azure.com, proxy
+host, production-copilot-host-centralus.webpubsub.azure.com, proxy
+host, production-copilot-host-centralus-02.webpubsub.azure.com, proxy
+host, production-copilot-host-eastasia.webpubsub.azure.com, proxy
+host, production-copilot-host-austriaeast.webpubsub.azure.com, proxy
+host, production-copilot-host-westus.webpubsub.azure.com, proxy
+host, production-copilot-host-westus3.webpubsub.azure.com, proxy
+host, copilotprodattachments.blob.core.windows.net, proxy
+host, gateway.bingviz.microsoft.net, proxy
+host, gateway.bingviz.microsoftapp.net, proxy
+host, sydney.bing.com, proxy
+
+# xAI / Grok / Meta AI
+host-suffix, x.ai, proxy
+host-suffix, grok.com, proxy
+host-suffix, grokipedia.com, proxy
+host, grok.x.com, proxy
+host-suffix, meta.ai, proxy
+host-suffix, metaaiusercontent.com, proxy
+host-suffix, llama.com, proxy
+host, ai.meta.com, proxy
+
+# AI search / assistants / productivity
+host-suffix, perplexity.ai, proxy
+host-suffix, perplexity.com, proxy
+host-suffix, pplx.ai, proxy
+host, pplx-res.cloudinary.com, proxy
+host, ppl-ai-file-upload.s3.amazonaws.com, proxy
+host-suffix, poe.com, proxy
+host-suffix, poecdn.net, proxy
+host-suffix, duck.ai, proxy
+host-suffix, you.com, proxy
+host-suffix, phind.com, proxy
+host-suffix, pi.ai, proxy
+host-suffix, character.ai, proxy
+host-suffix, elicit.com, proxy
+host-suffix, consensus.app, proxy
+host-suffix, otter.ai, proxy
+host-suffix, gamma.app, proxy
+host-suffix, jasper.ai, proxy
+
+# AI coding / developer tools
+host-suffix, cursor.com, proxy
+host-suffix, cursor.sh, proxy
+host-suffix, cursorapi.com, proxy
+host-suffix, cursor-cdn.com, proxy
+host-suffix, cursorvm.com, proxy
+host-suffix, windsurf.com, proxy
+host-suffix, windsurf.build, proxy
+host-suffix, codeium.com, proxy
+host-suffix, codeiumdata.com, proxy
+host-suffix, augmentcode.com, proxy
+host-suffix, cline.bot, proxy
+host-suffix, continue.dev, proxy
+host-suffix, coderabbit.ai, proxy
+host-suffix, devin.ai, proxy
+host-suffix, jetbrains.ai, proxy
+host-suffix, grazie.ai, proxy
+host, grazie.aws.intellij.net, proxy
+host-suffix, kilo.ai, proxy
+host-suffix, kilo.codes, proxy
+host-suffix, kiro.dev, proxy
+host-suffix, lovable.dev, proxy
+host-suffix, bolt.new, proxy
+host-suffix, v0.app, proxy
+host-suffix, v0.dev, proxy
+host-suffix, factory.ai, proxy
+host-suffix, ampcode.com, proxy
+host-suffix, ampworkers.com, proxy
+host-suffix, opencode.ai, proxy
+host-suffix, tabnine.com, proxy
+host-suffix, cody.dev, proxy
+host-suffix, deepwiki.com, proxy
+host-suffix, context7.com, proxy
+
+# Amazon Q Developer / dedicated AI gateways
+host, codewhisperer.us-east-1.amazonaws.com, proxy
+host, q.us-east-1.amazonaws.com, proxy
+host, q.eu-central-1.amazonaws.com, proxy
+host, q-developer-integration.us-east-1.api.aws, proxy
+host, aws-language-servers.us-east-1.amazonaws.com, proxy
+host, aws-toolkit-language-servers.amazonaws.com, proxy
+host, ai-gateway.vercel.sh, proxy
+host, gateway.ai.cloudflare.com, proxy
+host, ai.cloudflare.com, proxy
+host-suffix, openai.azure.com, proxy
+host-suffix, ai.azure.com, proxy
+host, integrate.api.nvidia.com, proxy
+host, build.nvidia.com, proxy
+
+# Model API / inference / model hubs
+host-suffix, mistral.ai, proxy
+host-suffix, groq.com, proxy
+host-suffix, cohere.ai, proxy
+host-suffix, cohere.com, proxy
+host-suffix, openrouter.ai, proxy
+host-suffix, cerebras.ai, proxy
+host-suffix, deepinfra.com, proxy
+host-suffix, fireworks.ai, proxy
+host-suffix, together.ai, proxy
+host-suffix, together.xyz, proxy
+host-suffix, replicate.com, proxy
+host-suffix, replicate.delivery, proxy
+host-suffix, fal.ai, proxy
+host-suffix, fal.run, proxy
+host-suffix, huggingface.co, proxy
+host-suffix, hf.co, proxy
+host-suffix, hf.space, proxy
+host-suffix, ollama.com, proxy
+host-suffix, lmstudio.ai, proxy
+host-suffix, arena.ai, proxy
+host-suffix, artificialanalysis.ai, proxy
+
+# Image / video / audio
+host, firefly.adobe.com, proxy
+host, firefly.adobe.io, proxy
+host-suffix, midjourney.com, proxy
+host-suffix, runway.com, proxy
+host-suffix, runwayml.com, proxy
+host-suffix, stability.ai, proxy
+host-suffix, bfl.ai, proxy
+host-suffix, ideogram.ai, proxy
+host-suffix, leonardo.ai, proxy
+host-suffix, recraft.ai, proxy
+host-suffix, pika.art, proxy
+host-suffix, lumalabs.ai, proxy
+host-suffix, civitai.com, proxy
+host-suffix, clipdrop.co, proxy
+host-suffix, elevenlabs.com, proxy
+host-suffix, elevenlabs.io, proxy
+host-suffix, elevenlabsusercontent.com, proxy
+host-suffix, suno.com, proxy
+host-suffix, suno.ai, proxy
+host-suffix, udio.com, proxy
+host-suffix, synthesia.io, proxy
