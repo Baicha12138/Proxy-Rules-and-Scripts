@@ -2,7 +2,7 @@
 
 [规则文件](AI-Overseas.list) · [Raw 订阅](https://raw.githubusercontent.com/Baicha12138/Proxy-Rules-and-Scripts/main/Rules/AI-Overseas.list) · [第三方许可](AI-Overseas.NOTICES.txt)
 
-截至 2026-12-14，共 **224 条启用规则**。覆盖 Claude、ChatGPT / OpenAI API、Gemini / NotebookLM、Microsoft / GitHub Copilot、Grok、Perplexity、Cursor、Windsurf、Mistral、Hugging Face、Midjourney、ElevenLabs 等，按平台和用途分组。
+覆盖 Claude、ChatGPT / OpenAI API、Gemini / NotebookLM、Microsoft / GitHub Copilot、Grok、Perplexity、Cursor、Windsurf、Mistral、Hugging Face、Midjourney、ElevenLabs 等。前半部分为人工维护规则，文件末尾为自动同步规则。
 
 ## 导入
 
@@ -47,6 +47,14 @@ https://raw.githubusercontent.com/Baicha12138/Proxy-Rules-and-Scripts/main/Rules
 - `host` 精确匹配主机，`host-suffix` 用于专用域名及其子域；不收录 `google.com`、`googleapis.com`、`github.com`、`amazonaws.com`、`webpubsub.azure.com` 等通用后缀。Copilot 登录、AI Studio 的 Google 登录等共享入口继续走原有规则。
 - 主要按域名分流，只有 Claude 额外加入官方入站 IP 网段；不含 ASN 或兜底规则。未列出的纯 IP 流量（例如部分语音连接）仍走原有规则。已停用的 Sora 网页和应用未单独加入。
 - 校验过规则格式、重复及子域覆盖；未在设备上实测服务连通性。
+
+## 自动同步上游
+
+[GitHub Actions](https://github.com/Baicha12138/Proxy-Rules-and-Scripts/actions/workflows/sync-ai-rules.yml) 每 6 小时检查一次上游（UTC 00:17、06:17、12:17、18:17；也可点 **Run workflow** 手动检查）。它读取 [VPSDance 海外版](https://github.com/VPSDance/ai-proxy-rules/blob/main/rules/quantumult-x/global.list)、[v2fly Anthropic](https://github.com/v2fly/domain-list-community/blob/master/data/anthropic) 和 [storevip AI](https://github.com/storevip/Quantumult-X-Rules/blob/main/AI.list)，只在符合条件的规则发生增删时提交。
+
+- 脚本只重建 `AI-Overseas.list` 末尾 `BEGIN GENERATED UPSTREAM RULES` 和 `END GENERATED UPSTREAM RULES` 之间的内容。手工规则、Claude 官方 IP、Sentry / Datadog 关键词、可选依赖订阅和 B 站配置不会被覆盖。
+- 自动收录限定在审核过的海外服务和专用域名范围，不照搬上游的关键词、整站共享后缀、IP 或 ASN。新平台和未归类的共享依赖需要人工加入。更新失败、上游响应不完整或生成规则增删异常时，保留上一次已发布的订阅；详情见 Actions 日志。
+- 维护入口：[同步脚本](../Scripts/sync_ai_rules.py)。在仓库根目录运行 `python3 Scripts/sync_ai_rules.py --preview` 可预览，不会修改文件。
 
 ## 参考与许可
 

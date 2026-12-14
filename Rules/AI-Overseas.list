@@ -257,3 +257,6 @@ host-suffix, suno.com, proxy
 host-suffix, suno.ai, proxy
 host-suffix, udio.com, proxy
 host-suffix, synthesia.io, proxy
+
+# BEGIN GENERATED UPSTREAM RULES
+# END GENERATED UPSTREAM RULES

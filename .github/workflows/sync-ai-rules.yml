@@ -1,0 +1,45 @@
+name: Sync overseas AI rules
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/sync-ai-rules.yml
+      - Scripts/sync_ai_rules.py
+      - tests/test_sync_ai_rules.py
+
+permissions:
+  contents: write
+
+concurrency:
+  group: overseas-ai-upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'Baicha12138/Proxy-Rules-and-Scripts' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+      - name: Validate and regenerate
+        run: |
+          python3 -m unittest discover -s tests -p test_sync_ai_rules.py -v
+          python3 Scripts/sync_ai_rules.py
+          git diff --check
+      - name: Commit changed subscription only
+        run: |
+          if git diff --quiet -- Rules/AI-Overseas.list; then
+            echo 'No eligible rule changes.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- Rules/AI-Overseas.list
+          git commit -m 'Sync approved overseas AI upstream rules'
+          git push origin HEAD:refs/heads/main
