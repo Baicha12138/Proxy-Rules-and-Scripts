@@ -27,6 +27,10 @@ host-suffix, claude.site, proxy
 host-suffix, claudemcpclient.com, proxy
 host-suffix, claudepages.dev, proxy
 host-suffix, claudestudio.com, proxy
+# Additional dedicated hostnames on shared platforms (VPSDance)
+host, anthropic.auth0.com, proxy
+host, anthropic.com.cdn.cloudflare.net, proxy
+host, anthropic-com.ghost.io, proxy
 # Dedicated cloud-managed Claude endpoints (public routes)
 host, claude.googleapis.com, proxy
 host-wildcard, aws-external-anthropic.*.api.aws, proxy

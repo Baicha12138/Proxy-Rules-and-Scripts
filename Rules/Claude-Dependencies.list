@@ -1,0 +1,33 @@
+# Claude optional dependencies - Quantumult X
+# Import in addition to AI-Overseas.list only if you need it.
+# Shared hosts in this file may affect non-Claude traffic.
+# Upstream: https://github.com/VPSDance/ai-proxy-rules/blob/c7c47990a86e4ef127686017b7221d04a47b9a1b/rules/quantumult-x/anthropic.list
+# Source/coverage notes: AI-Overseas.md. MIT notices: AI-Overseas.NOTICES.txt.
+
+# MCP documentation; shared across MCP clients
+host-suffix, modelcontextprotocol.io, proxy
+host-suffix, modelcontextprotocol.net, proxy
+host-suffix, modelcontextprotocol.org, proxy
+
+# Browser checks and shared Google Cloud Storage
+host-suffix, hcaptcha.com, proxy
+host, challenges.cloudflare.com, proxy
+host, storage.googleapis.com, proxy
+
+# Support, feature flags and telemetry; also used by other services
+host-suffix, intercom.io, proxy
+host-suffix, intercomcdn.com, proxy
+host-suffix, statsigapi.net, proxy
+host-suffix, sentry.io, proxy
+host, browser-intake-us5-datadoghq.com, proxy
+host, http-intake.logs.us5.datadoghq.com, proxy
+host, cdn.growthbook.io, proxy
+host, cdn.usefathom.com, proxy
+
+# Upstream DNS observations; exact hosts only, not official requirements
+host, interface.feedback, proxy
+host, lcicat.org, proxy
+host, lcicollections.org, proxy
+host, mcpservertest.online, proxy
+host, muthos.com, proxy
+host, sillylittleguy.org, proxy

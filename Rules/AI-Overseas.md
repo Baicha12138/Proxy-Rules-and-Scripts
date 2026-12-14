@@ -2,7 +2,7 @@
 
 [规则文件](AI-Overseas.list) · [Raw 订阅](https://raw.githubusercontent.com/Baicha12138/Proxy-Rules-and-Scripts/main/Rules/AI-Overseas.list) · [第三方许可](AI-Overseas.NOTICES.txt)
 
-截至 2026-12-14，共 **219 条启用规则**。覆盖 Claude、ChatGPT / OpenAI API、Gemini / NotebookLM、Microsoft / GitHub Copilot、Grok、Perplexity、Cursor、Windsurf、Mistral、Hugging Face、Midjourney、ElevenLabs 等，按平台和用途分组。
+截至 2026-12-14，共 **222 条启用规则**。覆盖 Claude、ChatGPT / OpenAI API、Gemini / NotebookLM、Microsoft / GitHub Copilot、Grok、Perplexity、Cursor、Windsurf、Mistral、Hugging Face、Midjourney、ElevenLabs 等，按平台和用途分组。
 
 ## 导入
 
@@ -22,12 +22,24 @@ https://raw.githubusercontent.com/Baicha12138/Proxy-Rules-and-Scripts/main/Rules
 
 ## Claude / Anthropic
 
-**24 条启用规则：21 条域名规则 + 3 条官方入站 IP 规则。** 以 [v2fly 的 Anthropic 专表](https://github.com/v2fly/domain-list-community/blob/de0da556efcedcde5a4f8e8499207418de689981/data/anthropic)为底表，纳入全部 19 条非遥测规则。两条标为遥测的规则也保留为注释，默认不启用。
+**27 条启用规则：24 条域名规则 + 3 条官方入站 IP 规则。** 以 [v2fly 的 Anthropic 专表](https://github.com/v2fly/domain-list-community/blob/de0da556efcedcde5a4f8e8499207418de689981/data/anthropic)为底表，纳入全部 19 条非遥测规则。两条标为遥测的规则也保留为注释，默认不启用。
 
 - **核心与官网**：覆盖 `anthropic.com`、`claude.ai`、`claude.com`、`claude.app`、`claudeusercontent.com`、`claudemcpcontent.com` 及其子域，涵盖网页、Desktop、Claude Code、API、Console、升级下载、附件、预览和 Anthropic 托管的 MCP 内容。官网 CDN 仅匹配专用主机 `servd-anthropic-website.b-cdn.net`。
 - **社区补充**：`ant.dev`、`anthropic.team`、`antspace.dev`、`chatbotclaude.com`、`claude.new`、`claude.site`、`claudemcpclient.com`、`claudepages.dev`、`claudestudio.com` 来自 [v2fly 收录记录](https://github.com/v2fly/domain-list-community/pull/4116)，不是官方必需域名清单。
 - **公网云入口和 IP**：加入 Google Cloud 上的 Anthropic 托管主机 `claude.googleapis.com`、Claude Platform on AWS 的区域主机 `aws-external-anthropic.*.api.aws`，以及官方发布的两个 IPv4、一个 IPv6 入站网段。未加入 Anthropic 回连用户服务所用的出站网段，也不匹配整个 `googleapis.com` 或 `api.aws`。使用 PrivateLink 或企业私有路由时，应按自己的网络配置处理。
-- **共享依赖**：Claude 登录可能用到 `hcaptcha.com` 和 `challenges.cloudflare.com`，旧安装器及部分插件元数据可能用到 `storage.googleapis.com`。这些是跨站共享主机，继续走原有规则。自定义 SSO、MCP 和云模型网关依赖也应按实际部署单独配置。
+- **共享依赖**：Claude 登录可能用到 `hcaptcha.com` 和 `challenges.cloudflare.com`，旧安装器及部分插件元数据可能用到 `storage.googleapis.com`。这些是跨站共享主机，默认继续走原有规则，或按需启用下方的补充订阅。自定义 SSO、MCP 和云模型网关依赖也应按实际部署单独配置。
+
+### VPSDance 扩展（可选）
+
+[VPSDance 原版 Quantumult X 规则](https://github.com/VPSDance/ai-proxy-rules/blob/c7c47990a86e4ef127686017b7221d04a47b9a1b/rules/quantumult-x/anthropic.list)在这个版本有 47 条。主合集增加了 3 个 Claude 专用的 Auth0、Cloudflare CDN 和 Ghost 主机，全部精确匹配。
+
+[可选依赖规则（20 条）](Claude-Dependencies.list)单独处理 MCP 文档、登录验证、旧安装器/插件依赖、客服、功能开关及遥测。也收录了 VPSDance 补充的 6 个 DNS 观察主机，仅精确匹配，不把它们当成 Claude 必需地址。部分域名会同时影响其他网站，**没有加进默认订阅**。需要时在 `[filter_remote]` 添加这一行；如果主合集使用 `force-policy=AI`，这里也加上同一个策略：
+
+```ini
+https://raw.githubusercontent.com/Baicha12138/Proxy-Rules-and-Scripts/main/Rules/Claude-Dependencies.list, tag=Claude Dependencies, enabled=true
+```
+
+上游的泛关键词（`datadog`、`sentry`、`sift`）、整个 ASN、范围更宽的 IP 段没有采用。保留 Anthropic 官方公布的客户端入站段；`anthropic.com.cn` 和 `modelcontextprotocol.com` 未确认是当前 Claude 服务所需入口，也不导入。
 
 ## 收录边界
 
@@ -38,6 +50,6 @@ https://raw.githubusercontent.com/Baicha12138/Proxy-Rules-and-Scripts/main/Rules
 
 ## 参考与许可
 
-- GitHub 上游（按固定版本筛选、重组）：[storevip / Quantumult-X-Rules · AI.list](https://github.com/storevip/Quantumult-X-Rules/blob/06b4d61f19656ce7914ae0449f6eea092de6b640/AI.list)；[v2fly / domain-list-community · AI 分类](https://github.com/v2fly/domain-list-community/blob/42cf8699ba3342a69e460748a531ebb24560effa/data/category-ai-!cn)、[Anthropic](https://github.com/v2fly/domain-list-community/blob/de0da556efcedcde5a4f8e8499207418de689981/data/anthropic)、[Google AI](https://github.com/v2fly/domain-list-community/blob/42cf8699ba3342a69e460748a531ebb24560effa/data/google-deepmind)、[GitHub Copilot](https://github.com/v2fly/domain-list-community/blob/42cf8699ba3342a69e460748a531ebb24560effa/data/github-copilot)、[Cursor](https://github.com/v2fly/domain-list-community/blob/42cf8699ba3342a69e460748a531ebb24560effa/data/cursor)、[Perplexity](https://github.com/v2fly/domain-list-community/blob/42cf8699ba3342a69e460748a531ebb24560effa/data/perplexity) 等。上游分类是线索，不是本合集的收录标准。
+- GitHub 上游（按固定版本筛选、重组）：[VPSDance Anthropic（Quantumult X）](https://github.com/VPSDance/ai-proxy-rules/blob/c7c47990a86e4ef127686017b7221d04a47b9a1b/rules/quantumult-x/anthropic.list)；[storevip / Quantumult-X-Rules · AI.list](https://github.com/storevip/Quantumult-X-Rules/blob/06b4d61f19656ce7914ae0449f6eea092de6b640/AI.list)；[v2fly / domain-list-community · AI 分类](https://github.com/v2fly/domain-list-community/blob/42cf8699ba3342a69e460748a531ebb24560effa/data/category-ai-!cn)、[Anthropic](https://github.com/v2fly/domain-list-community/blob/de0da556efcedcde5a4f8e8499207418de689981/data/anthropic)、[Google AI](https://github.com/v2fly/domain-list-community/blob/42cf8699ba3342a69e460748a531ebb24560effa/data/google-deepmind)、[GitHub Copilot](https://github.com/v2fly/domain-list-community/blob/42cf8699ba3342a69e460748a531ebb24560effa/data/github-copilot)、[Cursor](https://github.com/v2fly/domain-list-community/blob/42cf8699ba3342a69e460748a531ebb24560effa/data/cursor)、[Perplexity](https://github.com/v2fly/domain-list-community/blob/42cf8699ba3342a69e460748a531ebb24560effa/data/perplexity) 等。上游分类是线索，不是本合集的收录标准。
 - 官方交叉核对：[Claude Desktop 网络要求](https://code.claude.com/docs/en/desktop#network-access-requirements)、[Claude Code 网络要求](https://code.claude.com/docs/en/network-config#network-access-requirements)、[Claude 官方入站 IP 和 AWS 端点](https://platform.claude.com/docs/en/api/ip-addresses#inbound-ip-addresses)、[Google Cloud 上的 Anthropic 托管 Claude](https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/anthropic-managed)、[ChatGPT 网络要求](https://help.openai.com/en/articles/9247338-network-recommendations-for-chatgpt-errors-on-web-and-apps)、[Gemini API](https://ai.google.dev/api)、[GitHub Copilot 网络要求](https://docs.github.com/en/copilot/reference/copilot-allowlist-reference)、[Amazon Q Developer 网络要求](https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/firewall.html)、[Sora 停用说明](https://help.openai.com/en/articles/20001152-what-to-know-about-the-sora-discontinuation)。
 - 分流语法以 [Quantumult X 官方示例](https://github.com/crossutility/Quantumult-X/blob/093faf010a40c275f33b5b10d4ab6375c54efbbb/sample.conf)为准。上游 MIT 版权和许可文本见 [AI-Overseas.NOTICES.txt](AI-Overseas.NOTICES.txt)。
