@@ -2,20 +2,41 @@
 # Last reviewed: 2026-12-14. Scope and sources: AI-Overseas.md.
 # MIT upstream notices: AI-Overseas.NOTICES.txt.
 # Default policy: proxy. Override through [filter_remote] force-policy if desired.
-# Domain rules only; this file does not set the policy for unmatched traffic.
+# Domain rules and Claude inbound IP ranges; unmatched traffic is not affected.
 
 # Anthropic / Claude
+# Upstream: https://github.com/v2fly/domain-list-community/blob/de0da556efcedcde5a4f8e8499207418de689981/data/anthropic
+# Official service domains and dedicated website/CDN entries
 host-suffix, anthropic.com, proxy
-host-suffix, claude.ai, proxy
-host-suffix, claude.com, proxy
-host-suffix, claude.app, proxy
-host-suffix, claudeusercontent.com, proxy
-host-suffix, claudemcpcontent.com, proxy
-host-suffix, claude.dev, proxy
 host-suffix, clau.de, proxy
-host, claudeacademy.com, proxy
+host-suffix, claude.ai, proxy
+host-suffix, claude.app, proxy
+host-suffix, claude.com, proxy
+host-suffix, claude.dev, proxy
+host-suffix, claudeacademy.com, proxy
+host-suffix, claudemcpcontent.com, proxy
+host-suffix, claudeusercontent.com, proxy
 host, servd-anthropic-website.b-cdn.net, proxy
+# Additional Claude-related domains from the community upstream
+host-suffix, ant.dev, proxy
+host-suffix, anthropic.team, proxy
+host-suffix, antspace.dev, proxy
+host-suffix, chatbotclaude.com, proxy
+host-suffix, claude.new, proxy
+host-suffix, claude.site, proxy
+host-suffix, claudemcpclient.com, proxy
+host-suffix, claudepages.dev, proxy
+host-suffix, claudestudio.com, proxy
+# Dedicated cloud-managed Claude endpoints (public routes)
 host, claude.googleapis.com, proxy
+host-wildcard, aws-external-anthropic.*.api.aws, proxy
+# Official Anthropic client-to-service ranges (not outbound ranges)
+ip-cidr, 160.79.104.0/23, proxy
+ip-cidr, 153.61.224.0/22, proxy
+ip6-cidr, 2607:6bc0::/48, proxy
+# Optional upstream Claude Code telemetry. Not enabled by default.
+# host, http-intake.logs.us5.datadoghq.com, proxy
+# host, o1158394.ingest.us.sentry.io, proxy
 
 # OpenAI / ChatGPT / Codex
 host-suffix, chatgpt.com, proxy
